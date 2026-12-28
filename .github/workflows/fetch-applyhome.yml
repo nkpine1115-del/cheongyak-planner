@@ -1,0 +1,52 @@
+name: 청약홈 공고 자동 수집
+
+# 청약홈 공식 API(공공데이터포털 한국부동산원_청약홈 분양정보 조회 서비스)에서
+# 최근 90일 분양 공고를 받아 data/applyhome.json 으로 저장합니다.
+# 필요 사전 준비: 저장소 Settings › Secrets and variables › Actions 에
+#                 DATA_GO_KR_API_KEY 이름으로 공공데이터포털 인증키를 등록.
+
+on:
+  schedule:
+    # 매일 KST 08:00 · 14:00 · 20:00 (UTC 23:00 · 05:00 · 11:00)
+    - cron: '0 23 * * *'
+    - cron: '0 5 * * *'
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-applyhome
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 청약홈 공고 수집 (scripts/fetch_applyhome.py)
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/fetch_applyhome.py
+
+      - name: data/applyhome.json 변경 시 커밋 · 푸시
+        if: always() && !cancelled()
+        run: |
+          if [ -z "$(git status --porcelain data/applyhome.json)" ]; then
+            echo "data/applyhome.json 변경 없음 — 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/applyhome.json
+          git commit -m "chore(data): 청약홈 공고 자동 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+          git push
