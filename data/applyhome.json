@@ -1,0 +1,8 @@
+{
+  "updatedAt": null,
+  "source": "한국부동산원_청약홈 분양정보 조회 서비스 (공공데이터포털 data.go.kr 15098547)",
+  "sourceUrl": "https://www.data.go.kr/data/15098547/openapi.do",
+  "status": "needs_key",
+  "message": "GitHub Actions Secret(DATA_GO_KR_API_KEY) 등록 후 자동 수집됩니다.",
+  "items": []
+}

@@ -32,14 +32,31 @@
   var VIEW_KEY = 'cheongyakPlanner.view.v1';
   var PAGE_FALLBACK = 'https://nkpine1115-del.github.io/cheongyak-planner/';
 
-  var VIEWS = ['dashboard', 'complexes', 'calendar', 'finance', 'checklist'];
+  var VIEWS = ['dashboard', 'complexes', 'calendar', 'finance', 'checklist', 'applyhome'];
   var VIEW_META = {
     dashboard: { title: '대시보드', sub: '관심 단지와 다가오는 청약 일정을 한눈에' },
     complexes: { title: '관심 단지', sub: '관심 단지 등록·수정과 청약 일정 날짜 관리' },
     calendar:  { title: '청약 일정표', sub: '월간 캘린더와 날짜순 타임라인' },
     finance:   { title: '자금 계산기', sub: '계약금·중도금·잔금과 필요 대출액 계산' },
-    checklist: { title: '청약 체크리스트', sub: '공통 준비 항목 체크와 나만의 항목 추가' }
+    checklist: { title: '청약 체크리스트', sub: '공통 준비 항목 체크와 나만의 항목 추가' },
+    applyhome: { title: '청약홈 공고', sub: '청약홈 공식 API의 최근 분양 공고를 모아 와요' }
   };
+
+  /* 청약홈 공고 (공공데이터포털 공식 API · scripts/fetch_applyhome.py 가 만든 data/applyhome.json) */
+  var AH_DATA_URL = './data/applyhome.json';
+  var AH_PORTAL_URL = 'https://www.data.go.kr/data/15098547/openapi.do';
+  var AH_ACTIONS_URL = 'https://github.com/nkpine1115-del/cheongyak-planner/actions/workflows/fetch-applyhome.yml';
+  var AH_SECRET_URL = 'https://github.com/nkpine1115-del/cheongyak-planner/settings/secrets/actions/new';
+  var AH_CAT_LABEL = { 'APT': 'APT', '잔여세대': '무순위(줍줍)', '오피스텔 등': '오피스텔 등' };
+  var AH_CAT_ORDER = ['APT', '잔여세대', '오피스텔 등'];
+  var AH_REGION_LABELS = ['성남', '경기', '서울', '기타'];
+  var AH_REGION_KEYS = { '성남': 'seongnam', '경기': 'gyeonggi', '서울': 'seoul', '기타': 'etc' };
+  var AH_SUPPLY_KEYS = { '민간분양': 'private', '공공분양': 'public', '무순위(줍줍)': 'unranked', '임의공급': 'random', '사전청약': 'presale' };
+  /* API dates 키 → 앱 일정 유형(EVENT_TYPES) 키 */
+  var AH_DATE_MAP = [
+    ['announce', 'notice'], ['special', 'special'], ['first', 'first'], ['second', 'second'],
+    ['remndr', 'unranked'], ['winner', 'announce'], ['contract', 'contract']
+  ];
 
   var REGIONS = {
     seongnam: { label: '성남' },
@@ -121,7 +138,10 @@
     pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
     alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
-    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    key: '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+    megaphone: '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
   };
   function icon(name, size) {
     var s = size || 16;
@@ -259,6 +279,7 @@
       status: CSTATUS[x.status] ? x.status : 'interested',
       link: str(x.link).trim().slice(0, 500),
       memo: str(x.memo).slice(0, 2000),
+      ahId: str(x.ahId).slice(0, 40),
       isExample: !!x.isExample,
       createdAt: Number(x.createdAt) || Date.now(),
       updatedAt: Number(x.updatedAt) || Date.now()
@@ -365,8 +386,12 @@
     region: 'all',
     qaddRegion: 'seongnam',
     cxSearch: '', cxStatus: 'all', cxSort: 'interest', cxView: 'card',
-    calYear: nowD.getFullYear(), calMonth: nowD.getMonth(), calDate: '', calType: 'all', calShowPast: false
+    calYear: nowD.getFullYear(), calMonth: nowD.getMonth(), calDate: '', calType: 'all', calShowPast: false,
+    ahRegion: 'all', ahSearch: '', ahType: 'all'
   };
+
+  /* 청약홈 공고 데이터 상태 (data/applyhome.json 을 필요할 때 한 번 불러와요) */
+  var ah = { loaded: false, loading: false, failed: false, error: '', data: null, at: 0 };
 
   /* ---------------- 로컬 저장 · 보드 코드 ---------------- */
   function writeLocal() {
@@ -695,7 +720,13 @@
     if (schk) schk.textContent = state.checklist.filter(function (x) { return !x.done; }).length;
     if (sb) sb.textContent = sync.boardId;
     var fab = $('fab');
-    if (fab) fab.hidden = (ui.view === 'finance' || ui.view === 'checklist');
+    if (fab) fab.hidden = (ui.view === 'finance' || ui.view === 'checklist' || ui.view === 'applyhome');
+    var sah = $('sideCountAh');
+    if (sah) {
+      var ahn = ahItems().length;
+      sah.hidden = !(ah.data && ahn > 0);
+      if (ahn) sah.textContent = ahn;
+    }
   }
   function renderTopTitle() {
     var meta = VIEW_META[ui.view] || VIEW_META.dashboard;
@@ -758,6 +789,7 @@
     else if (ui.view === 'calendar') renderCalendar();
     else if (ui.view === 'finance') renderFinance();
     else if (ui.view === 'checklist') renderChecklist();
+    else if (ui.view === 'applyhome') renderApplyhome();
     restoreFocus();
   }
 
@@ -1263,6 +1295,276 @@
   }
 
   /* ============================================================
+     청약홈 공고 — 공공데이터포털 공식 API (data/applyhome.json)
+     ============================================================ */
+  function fmtIsoKst(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return str(iso);
+    var k = new Date(d.getTime() + 9 * 3600000);
+    return k.getUTCFullYear() + '-' + pad2(k.getUTCMonth() + 1) + '-' + pad2(k.getUTCDate()) + ' ' + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes());
+  }
+  function ahItems() {
+    return (ah.data && Array.isArray(ah.data.items)) ? ah.data.items : [];
+  }
+  function ahCatLabel(c) { return AH_CAT_LABEL[c] || str(c || '기타'); }
+  function ahCatClass(c) { return c === 'APT' ? 'apt' : (c === '잔여세대' ? 'remndr' : 'urbty'); }
+  function ahNameKey(s) {
+    return str(s).replace(/\[예시\]/g, '').replace(/[\s()\[\]{}·・\-_,./]/g, '').toLowerCase();
+  }
+  function ahIsAdded(item) {
+    if (!item) return false;
+    var key = ahNameKey(item.name);
+    for (var i = 0; i < state.complexes.length; i++) {
+      var c = state.complexes[i];
+      if (item.id && c.ahId && str(c.ahId) === str(item.id)) return true;
+      if (key && ahNameKey(c.name) === key) return true;
+    }
+    return false;
+  }
+  function findAhItem(id) {
+    var items = ahItems();
+    for (var i = 0; i < items.length; i++) { if (str(items[i].id) === str(id)) return items[i]; }
+    return null;
+  }
+  function ahFilteredItems() {
+    var items = ahItems();
+    var q = str(ui.ahSearch).trim().toLowerCase();
+    return items.filter(function (it) {
+      if (ui.ahRegion !== 'all' && it.region !== ui.ahRegion) return false;
+      if (ui.ahType !== 'all' && str(it.category) !== ui.ahType) return false;
+      if (!q) return true;
+      var hay = [it.name, it.location, it.supplyType, it.category, it.houseType, it.detailType, it.areaName, it.id, it.region].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  function loadApplyhome(force, notify) {
+    if (ah.loading) return;
+    if (!force && ah.loaded && (Date.now() - ah.at) < 5 * 60 * 1000) return;
+    ah.loading = true;
+    ah.failed = false;
+    ah.error = '';
+    if (ui.view === 'applyhome') renderView();
+    updateAhSettingsBox();
+    var url = AH_DATA_URL + '?t=' + Date.now();
+    fetch(url, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== 'object' || !Array.isArray(data.items)) throw new Error('형식이 올바르지 않아요');
+        ah.data = data;
+        ah.loaded = true;
+        ah.at = Date.now();
+        ah.failed = false;
+      })
+      .catch(function (err) {
+        ah.failed = true;
+        ah.error = (err && err.message) ? err.message : '알 수 없는 오류';
+      })
+      .then(function () {
+        ah.loading = false;
+        renderNav();
+        if (ui.view === 'applyhome') renderView();
+        updateAhSettingsBox();
+        if (notify) toast(ah.failed ? '공고 데이터를 새로 불러오지 못했어요 — 잠시 후 다시 시도해 주세요' : '청약홈 공고를 새로 불러왔어요');
+      });
+  }
+  function ahOnboardHtml(d) {
+    return '<section class="ah-onboard panel" aria-label="청약홈 공식 API 연결 안내">' +
+      '<div class="ah-onb-head">' +
+        '<span class="ah-onb-ic" aria-hidden="true">' + icon('key', 22) + '</span>' +
+        '<div class="ah-onb-tx"><h3>아직 공식 API 키가 연결되지 않았어요</h3>' +
+        '<p>공공데이터포털(data.go.kr)의 <b>한국부동산원_청약홈 분양정보 조회 서비스</b>는 무료 인증키로 쓸 수 있어요. 아래 3단계만 마치면 이 탭에 실제 청약홈 공고가 매일 자동으로 채워져요.</p>' +
+        (d && d.message ? '<p class="ah-onb-msg">' + esc(d.message) + '</p>' : '') + '</div>' +
+      '</div>' +
+      '<ol class="ah-steps">' +
+        '<li><span class="ah-step-n" aria-hidden="true">1</span><div class="ah-step-tx"><b>공공데이터포털에서 무료 활용신청</b><span>‘한국부동산원_청약홈 분양정보 조회 서비스(15098547)’ › 활용신청 → 발급된 인증키(일반 인증키) 확인</span></div>' +
+          '<a class="btn btn-sm btn-link" href="' + AH_PORTAL_URL + '" target="_blank" rel="noopener noreferrer" aria-label="공공데이터포털에서 청약홈 분양정보 API 활용신청 열기" title="공공데이터포털 › 한국부동산원_청약홈 분양정보 조회 서비스">' + icon('external', 13) + ' 공공데이터포털에서 신청</a></li>' +
+        '<li><span class="ah-step-n" aria-hidden="true">2</span><div class="ah-step-tx"><b>GitHub Secret에 인증키 저장</b><span>저장소 Settings › Secrets and variables › Actions › New repository secret → 이름 <code>DATA_GO_KR_API_KEY</code>, 값에 인증키 붙여넣기</span></div>' +
+          '<a class="btn btn-sm" href="' + AH_SECRET_URL + '" target="_blank" rel="noopener noreferrer" aria-label="GitHub Actions Secret 등록 화면 열기" title="GitHub › Actions Secret 등록">' + icon('external', 13) + ' Secret 등록</a></li>' +
+        '<li><span class="ah-step-n" aria-hidden="true">3</span><div class="ah-step-tx"><b>수집 워크플로우 실행</b><span>Actions › ‘청약홈 공고 자동 수집’ › Run workflow. 키 등록 후로는 매일 08:00·14:00·20:00(KST)에 자동으로 갱신돼요.</span></div>' +
+          '<a class="btn btn-sm" href="' + AH_ACTIONS_URL + '" target="_blank" rel="noopener noreferrer" aria-label="GitHub Actions에서 청약홈 공고 수집 워크플로우 열기" title="GitHub Actions › 청약홈 공고 자동 수집">' + icon('external', 13) + ' GitHub Actions 열기</a></li>' +
+      '</ol>' +
+      '<p class="set-help">키가 없어도 관심 단지·일정표·자금 계산기·체크리스트는 모두 그대로 쓸 수 있어요. 인증키는 GitHub Actions Secret에만 저장되고 이 페이지에는 노출되지 않아요.</p>' +
+    '</section>';
+  }
+  function ahErrorHtml(d, noItems) {
+    return '<div class="ah-warn" role="alert"><span class="ah-warn-ic" aria-hidden="true">' + icon('alert', 17) + '</span>' +
+      '<div class="ah-warn-tx"><b>청약홈 공고 수집에 문제가 있어요' + (d && d.updatedAt ? ' <small>(' + esc(fmtIsoKst(d.updatedAt)) + ' 시도)</small>' : '') + '</b>' +
+      '<span>' + esc((d && d.message) || '공공데이터포털 API 응답을 받지 못했어요.') + (noItems ? '' : ' 지난번에 받아 둔 공고를 대신 보여주고 있어요.') + '</span></div>' +
+      '<a class="btn btn-sm" href="' + AH_ACTIONS_URL + '" target="_blank" rel="noopener noreferrer" aria-label="GitHub Actions에서 청약홈 공고 수집 로그 보기" title="GitHub Actions › 청약홈 공고 자동 수집">' + icon('external', 13) + ' Actions에서 로그 보기</a></div>';
+  }
+  function ahMetaHtml(d, items) {
+    return '<div class="ah-meta">' +
+      '<span class="ah-meta-item">' + icon('clock', 13) + ' 마지막 업데이트 <b>' + esc(fmtIsoKst(d.updatedAt)) + '</b> (KST)</span>' +
+      '<span class="ah-meta-item">' + icon('megaphone', 13) + ' 공고 <b>' + items.length + '</b>건</span>' +
+      '<span class="ah-meta-src">출처: ' + esc(d.source || '한국부동산원 청약홈 분양정보 조회 서비스') + ' · 매일 08·14·20시 자동 갱신</span>' +
+    '</div>';
+  }
+  function ahFiltersHtml(allItems) {
+    var regionOpts = [['all', '전체']].concat(AH_REGION_LABELS.map(function (r) { return [r, r]; }));
+    var regionChips = regionOpts.map(function (o) {
+      var n = o[0] === 'all' ? allItems.length : allItems.filter(function (it) { return it.region === o[0]; }).length;
+      var on = ui.ahRegion === o[0];
+      return '<button type="button" class="fchip region-chip' + (on ? ' on' : '') + '" data-act="set-ah-region" data-region="' + o[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + o[1] + ' 지역 공고만 보기 (' + n + '건)" title="' + o[1] + ' 지역 공고만 보기">' + o[1] + ' <span class="fc-n">' + n + '</span></button>';
+    }).join('');
+    var cats = AH_CAT_ORDER.slice();
+    allItems.forEach(function (it) { var c = str(it.category); if (c && cats.indexOf(c) < 0) cats.push(c); });
+    var catChips = '<button type="button" class="fchip tchip' + (ui.ahType === 'all' ? ' on' : '') + '" data-act="ah-type" data-type="all" aria-pressed="' + (ui.ahType === 'all' ? 'true' : 'false') + '" title="모든 유형 보기">전체 <span class="fc-n">' + allItems.length + '</span></button>' +
+      cats.map(function (c) {
+        var n = allItems.filter(function (it) { return str(it.category) === c; }).length;
+        var on = ui.ahType === c;
+        return '<button type="button" class="fchip tchip' + (on ? ' on' : '') + '" data-act="ah-type" data-type="' + esc(c) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(ahCatLabel(c)) + ' 유형만 보기 (' + n + '건)" title="' + esc(ahCatLabel(c)) + ' 유형만 보기 (다시 누르면 전체)">' + esc(ahCatLabel(c)) + ' <span class="fc-n">' + n + '</span></button>';
+      }).join('');
+    return '<div class="filters ah-filters">' +
+      '<div class="search-wrap">' + icon('search', 15) + '<input type="search" id="ahSearch" class="input" placeholder="단지명·지역·위치 검색" value="' + esc(ui.ahSearch) + '" aria-label="청약홈 공고 검색" title="단지명·지역·위치 검색"></div>' +
+      '<div class="ah-chiprow" role="group" aria-label="지역 필터"><span class="filter-label">지역</span>' + regionChips + '</div>' +
+      '<div class="ah-chiprow" role="group" aria-label="유형 필터"><span class="filter-label">유형</span>' + catChips + '</div>' +
+    '</div>';
+  }
+  function ahCardHtml(it) {
+    var added = ahIsAdded(it);
+    var regionKey = AH_REGION_KEYS[it.region] || 'etc';
+    var dates = it.dates || {};
+    var dateChips = AH_DATE_MAP.map(function (pair) {
+      var date = dates[pair[0]];
+      if (!isYmd(date)) return '';
+      var et = EVENT_TYPES[pair[1]];
+      var dd = ddayOf(date);
+      return '<span class="ev-chip ' + et.cls + ' ah-dchip">' + et.label + ' <span class="ev-date">' + fmtShort(date) + '</span> <span class="ev-dd ' + dd.cls + '">' + dd.text + '</span></span>';
+    }).join('');
+    var linkUrl = /^https?:\/\//i.test(str(it.url)) ? str(it.url) : '';
+    var metaBits = [];
+    if (it.houseType) metaBits.push(it.houseType);
+    if (it.detailType) metaBits.push(it.detailType);
+    if (it.areaName) metaBits.push('공급지역 ' + it.areaName);
+    return '<article class="ah-card" data-ah-card="' + esc(it.id) + '">' +
+      '<div class="ah-top"><div class="ah-title-wrap">' +
+        '<h3 class="ah-name">' + esc(it.name) + '</h3>' +
+        '<div class="ah-loc">' + icon('pin', 12) + ' ' + (it.location ? esc(it.location) : '공급위치 미공개') + '</div>' +
+      '</div>' +
+      '<button type="button" class="btn btn-sm ah-add-btn' + (added ? ' is-added' : '') + '" data-act="ah-add" data-id="' + esc(it.id) + '"' + (added ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + esc(it.name + (added ? ' 이미 관심 단지에 담김' : ' 관심 단지에 담기')) + '" title="' + (added ? '이미 관심 단지에 담겨 있어요' : '내 보드 관심 단지에 단지명·일정·공식 링크를 그대로 담기') + '">' + icon(added ? 'check' : 'plus', 13) + ' ' + (added ? '담김 ✓' : '관심 단지에 담기') + '</button>' +
+      '</div>' +
+      '<div class="ah-chips">' +
+        '<span class="badge rg-' + regionKey + '">' + esc(it.region || '기타') + '</span>' +
+        '<span class="badge ah-cat-' + ahCatClass(it.category) + '">' + esc(ahCatLabel(it.category)) + '</span>' +
+        (it.supplyType && it.supplyType !== ahCatLabel(it.category) ? '<span class="badge sp-' + (AH_SUPPLY_KEYS[it.supplyType] || 'etc') + '">' + esc(it.supplyType) + '</span>' : '') +
+        (it.units ? '<span class="ah-units">총 ' + numComma(it.units) + '세대</span>' : '') +
+      '</div>' +
+      (dateChips ? '<div class="ah-dates" aria-label="청약 일정">' + dateChips + '</div>' : '<div class="ah-nodate">등록된 일정 날짜가 없어요</div>') +
+      '<div class="ah-foot">' +
+        (linkUrl ? '<a class="btn btn-sm btn-link" href="' + esc(linkUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(it.name + ' 청약홈 공고문 새 창에서 열기') + '" title="청약홈 공고문 새 창에서 열기">' + icon('external', 13) + ' 공고문 보기</a>' : '<span class="ah-nolink">공고문 링크 없음</span>') +
+        (metaBits.length ? '<span class="ah-meta-bits">' + esc(metaBits.join(' · ')) + '</span>' : '') +
+        '<span class="ah-id">공고번호 ' + esc(it.id) + '</span>' +
+      '</div>' +
+    '</article>';
+  }
+  function ahListHtml(allItems) {
+    var list = ahFilteredItems();
+    var note = '<p class="result-note ah-note">' + (ui.ahRegion === 'all' ? '전체 지역' : esc(ui.ahRegion) + ' 지역') + ' · ' + (ui.ahType === 'all' ? '모든 유형' : esc(ahCatLabel(ui.ahType))) + ' · ' + list.length + '건 표시 중 (전체 ' + allItems.length + '건) · 공고일 최신순</p>';
+    if (!allItems.length) {
+      return note + emptyBox('표시할 청약홈 공고가 없어요', '최근 90일 모집공고가 아직 없거나 수집된 공고가 없어요. 잠시 후 [새로고침]을 눌러 보세요.');
+    }
+    if (!list.length) {
+      return note + emptyBox('조건에 맞는 공고가 없어요', '검색어나 지역·유형 필터를 바꿔 보세요.', '<button type="button" class="btn btn-sm" data-act="ah-reset-filter" title="검색·지역·유형 필터 초기화">필터 초기화</button>');
+    }
+    return note + '<div class="ah-cards">' + list.map(ahCardHtml).join('') + '</div>';
+  }
+  function renderApplyhome() {
+    var el = $('view-applyhome');
+    if (!el) return;
+    var head = '<div class="vhead"><div><h2>청약홈 공고</h2><p>공공데이터포털 공식 API(한국부동산원 청약홈 분양정보 조회 서비스)의 최근 공고를 모아 와요</p></div>' +
+      '<div class="vhead-act"><button type="button" class="btn" data-act="ah-refresh" aria-label="청약홈 공고 데이터 다시 불러오기" title="청약홈 공고 데이터 다시 불러오기">' + icon('refresh', 14) + ' 새로고침</button></div></div>';
+
+    if (ah.loading && !ah.data) {
+      el.innerHTML = head + '<div class="empty-box ah-loading"><b>청약홈 공고를 불러오고 있어요…</b><span>잠시만 기다려 주세요.</span></div>';
+      return;
+    }
+    if (!ah.data) {
+      if (ah.failed) {
+        el.innerHTML = head + '<section class="ah-onboard panel" aria-label="청약홈 공고 불러오기 실패">' +
+          '<div class="ah-warn" role="alert"><span class="ah-warn-ic" aria-hidden="true">' + icon('alert', 17) + '</span>' +
+          '<div class="ah-warn-tx"><b>공고 데이터를 불러오지 못했어요</b><span>data/applyhome.json 파일을 읽지 못했습니다 (' + esc(ah.error) + '). 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.</span></div></div>' +
+          '<div class="btn-row ah-onb-btns"><button type="button" class="btn btn-primary" data-act="ah-refresh">' + icon('refresh', 14) + ' 다시 불러오기</button>' +
+          '<a class="btn btn-link" href="' + AH_ACTIONS_URL + '" target="_blank" rel="noopener noreferrer">' + icon('external', 13) + ' GitHub Actions에서 수집 실행</a></div></section>';
+      } else {
+        el.innerHTML = head + '<div class="empty-box ah-loading"><b>청약홈 공고를 불러오고 있어요…</b><span>잠시만 기다려 주세요.</span></div>';
+        loadApplyhome(false);
+      }
+      return;
+    }
+
+    var d = ah.data;
+    if (d.status === 'needs_key') { el.innerHTML = head + ahOnboardHtml(d); return; }
+    var items = ahItems();
+    if (d.status === 'error' && !items.length) { el.innerHTML = head + ahErrorHtml(d, true); return; }
+
+    var warn = '';
+    if (d.status === 'error') warn = ahErrorHtml(d, false);
+    else if (ah.failed) warn = '<div class="ah-warn" role="alert"><span class="ah-warn-ic" aria-hidden="true">' + icon('alert', 17) + '</span><div class="ah-warn-tx"><b>새로고침에 실패했어요</b><span>' + esc(ah.error) + ' — 마지막으로 받아 둔 데이터를 보여주고 있어요.</span></div></div>';
+    el.innerHTML = head + warn + ahMetaHtml(d, items) + ahFiltersHtml(items) + ahListHtml(items);
+  }
+  function addApplyhomeToComplex(id) {
+    var it = findAhItem(id);
+    if (!it) { toast('공고를 찾지 못했어요 — 새로고침 후 다시 시도해 주세요'); return; }
+    if (ahIsAdded(it)) { toast('이미 관심 단지에 담겨 있어요'); return; }
+    var now = Date.now();
+    var d = it.dates || {};
+    var memo = '청약홈 공고(' + ahCatLabel(it.category) + (it.supplyType ? ' · ' + it.supplyType : '') + ')에서 담음 · 공고번호 ' + it.id;
+    if (it.houseType) memo += ' · ' + it.houseType;
+    if (it.contact) memo += ' · 문의 ' + it.contact;
+    var c = normalizeComplex({
+      id: uid('cx'), name: str(it.name).slice(0, 100), region: AH_REGION_KEYS[it.region] || 'etc',
+      location: str(it.location).slice(0, 120), supplyType: AH_SUPPLY_KEYS[it.supplyType] || 'etc',
+      households: Number(it.units) || 0, area: '', price: 0, interest: 3, status: 'interested',
+      link: str(it.url).slice(0, 500), memo: memo.slice(0, 2000), ahId: it.id,
+      isExample: false, createdAt: now, updatedAt: now
+    });
+    AH_DATE_MAP.forEach(function (pair) {
+      var date = d[pair[0]];
+      if (isYmd(date)) c[EVENT_TYPES[pair[1]].field] = date;
+    });
+    state.complexes.push(c);
+    afterEdit();
+    toast('🏠 관심 단지에 담았어요 · ' + truncate(it.name, 22));
+  }
+  function ahSettingsHtml() {
+    var st = '확인 중…', detail = '청약홈 공고 데이터를 확인하고 있어요', cls = 'is-off';
+    if (ah.data) {
+      var d = ah.data;
+      if (d.status === 'needs_key') {
+        st = '미연결 · API 키 필요'; cls = 'is-warn';
+        detail = d.message || 'GitHub Actions Secret(DATA_GO_KR_API_KEY) 등록 후 자동 수집됩니다.';
+      } else if (d.status === 'error') {
+        st = '수집 오류'; cls = 'is-err';
+        detail = (d.updatedAt ? '마지막 시도 ' + fmtIsoKst(d.updatedAt) + ' · ' : '') + (d.message || '청약홈 API 응답 오류') + (ahItems().length ? ' (이전 공고 ' + ahItems().length + '건 표시 중)' : '');
+      } else {
+        st = '연결됨'; cls = 'is-on';
+        detail = '마지막 갱신 ' + fmtIsoKst(d.updatedAt) + ' · 공고 ' + ahItems().length + '건';
+      }
+    } else if (ah.failed) {
+      st = '확인 실패'; cls = 'is-err';
+      detail = 'data/applyhome.json 을 불러오지 못했어요 (' + (ah.error || '네트워크 오류') + ')';
+    } else if (ah.loading) {
+      st = '확인 중…'; detail = '청약홈 공고 데이터를 확인하고 있어요';
+    }
+    return '<h4>청약홈 공식 API 연동 상태</h4>' +
+      '<div class="ah-set-row"><span class="ah-set-dot ' + cls + '" aria-hidden="true"></span><b>' + esc(st) + '</b><span class="ah-set-detail">' + esc(detail) + '</span></div>' +
+      '<div class="btn-row">' +
+        '<a class="btn btn-sm" href="' + AH_ACTIONS_URL + '" target="_blank" rel="noopener noreferrer" aria-label="GitHub Actions에서 청약홈 공고 수동 새로고침 열기" title="GitHub Actions › 청약홈 공고 자동 수집 › Run workflow">' + icon('external', 13) + ' 수동 새로고침 (GitHub Actions)</a>' +
+        '<a class="btn btn-sm" href="' + AH_PORTAL_URL + '" target="_blank" rel="noopener noreferrer" aria-label="공공데이터포털 청약홈 분양정보 API 페이지 열기" title="공공데이터포털 › 한국부동산원_청약홈 분양정보 조회 서비스">' + icon('external', 13) + ' 공공데이터포털 API</a>' +
+      '</div>' +
+      '<p class="set-help">키 등록: 저장소 Settings › Secrets and variables › Actions 에 <code>DATA_GO_KR_API_KEY</code> 이름으로 공공데이터포털 인증키를 저장하세요. 등록 후에는 Actions 탭의 ‘청약홈 공고 자동 수집’ 워크플로우에서 Run workflow를 한 번 누르면 즉시 채워지고, 이후 매일 08:00·14:00·20:00(KST)에 자동 갱신돼요.</p>';
+  }
+  function updateAhSettingsBox() {
+    var box = $('setAhWrap');
+    if (!box) return;
+    box.innerHTML = ahSettingsHtml();
+  }
+
+  /* ============================================================
      모달 · 단지 폼
      ============================================================ */
   function openModal(type, html, opts) {
@@ -1547,6 +1849,7 @@
         '<label class="switch-row"><input type="checkbox" id="setLocalOnly"' + (sync.localOnly ? ' checked' : '') + '><span>동기화 끄고 <b>로컬 전용 모드</b>로 쓰기</span></label>' +
         '<p class="set-help">로컬 모드에서는 이 브라우저(localStorage)에만 저장돼요. 외부에 올리고 싶지 않거나 Firebase가 막힌 환경에서도 그대로 쓸 수 있어요.</p>' +
       '</div>' +
+      '<div class="set-sec" id="setAhWrap">' + ahSettingsHtml() + '</div>' +
       '<div class="set-sec">' +
         '<h4>백업 · 내보내기</h4>' +
         '<div class="btn-row">' +
@@ -1565,6 +1868,8 @@
       '</div>';
     openModal('settings', html, { title: '설정 · 백업 · 동기화', wide: true });
     updateSyncPanelState();
+    if (!ah.loaded && !ah.loading) loadApplyhome(false);
+    updateAhSettingsBox();
   }
   function switchBoard(rawId, opts) {
     opts = opts || {};
@@ -1707,6 +2012,7 @@
     ui.view = v;
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* 무시 */ }
     render();
+    if (v === 'applyhome') loadApplyhome(false);
     try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ }
   }
   function shiftMonth(delta) {
@@ -1856,6 +2162,22 @@
         break;
       case 'settings': openSettingsModal(); break;
       case 'close-modal': closeModal(); break;
+      case 'set-ah-region': {
+        var ahr = t.getAttribute('data-region') || 'all';
+        ui.ahRegion = (ahr === 'all' || AH_REGION_LABELS.indexOf(ahr) >= 0) ? ahr : 'all';
+        renderView();
+        break;
+      }
+      case 'ah-type': {
+        var aht = t.getAttribute('data-type') || 'all';
+        if (aht === 'all') ui.ahType = 'all';
+        else ui.ahType = (ui.ahType === aht) ? 'all' : aht;
+        renderView();
+        break;
+      }
+      case 'ah-reset-filter': ui.ahRegion = 'all'; ui.ahType = 'all'; ui.ahSearch = ''; renderView(); break;
+      case 'ah-add': addApplyhomeToComplex(id); break;
+      case 'ah-refresh': loadApplyhome(true, true); break;
       case 'confirm-ok': {
         var fn = pendingConfirm;
         closeModal();
@@ -1890,6 +2212,7 @@
     if (!el || !el.id) return;
     var id = el.id;
     if (id === 'cxSearch') { ui.cxSearch = el.value; ui.focusId = 'cxSearch'; renderView(); }
+    else if (id === 'ahSearch') { ui.ahSearch = el.value; ui.focusId = 'ahSearch'; renderView(); }
     else if (id === 'calcPrice' || id === 'calcCash') { syncCalcFromDom(); }
     else if (id === 'fPrice') { var fo = $('fPriceOut'); if (fo) fo.textContent = won(el.value); }
   }
@@ -1945,6 +2268,7 @@
     render();
     if (sync.localOnly) setSyncStatus('local');
     else startSync();
+    if (ui.view === 'applyhome') loadApplyhome(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

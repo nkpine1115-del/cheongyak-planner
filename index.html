@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12233F">
 <title>청약 일정 관리 · 관심 단지·청약 일정·자금 계산·체크리스트</title>
-<meta name="description" content="성남·경기·서울 관심 단지를 직접 등록해 청약 일정(공고·특공·1순위·2순위·무순위·발표·계약)을 월간 달력과 타임라인, D-day로 관리하는 PC·폰 공용 웹앱입니다. 자금 계산기, 청약 체크리스트, 실시간 동기화와 JSON 백업, A4 인쇄 요약을 지원합니다.">
+<meta name="description" content="성남·경기·서울 관심 단지를 직접 등록해 청약 일정(공고·특공·1순위·2순위·무순위·발표·계약)을 월간 달력과 타임라인, D-day로 관리하는 PC·폰 공용 웹앱입니다. 자금 계산기, 청약 체크리스트, 실시간 동기화와 JSON 백업, A4 인쇄 요약, 청약홈 공식 API 공고 탭을 지원합니다.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 
@@ -51,6 +51,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>청약 체크리스트</span>
         <span class="count" id="sideCountCheck">0</span>
+      </button>
+      <button type="button" class="side-item" data-act="go-view" data-view="applyhome" title="청약홈 공고 (공식 API)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        <span>청약홈 공고</span>
+        <span class="count" id="sideCountAh" hidden>0</span>
       </button>
     </nav>
 
@@ -100,6 +105,7 @@
       <section class="view" id="view-calendar" aria-label="청약 일정표" hidden></section>
       <section class="view" id="view-finance" aria-label="자금 계산기" hidden></section>
       <section class="view" id="view-checklist" aria-label="청약 체크리스트" hidden></section>
+      <section class="view" id="view-applyhome" aria-label="청약홈 공고" hidden></section>
       <footer class="foot" id="foot"></footer>
     </main>
   </div>
@@ -131,6 +137,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span>체크</span>
     </button>
+    <button type="button" class="tab-item" data-act="go-view" data-view="applyhome" title="청약홈 공고 (공식 API)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+      <span>공고</span>
+    </button>
   </nav>
 </div>
 
@@ -155,6 +165,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

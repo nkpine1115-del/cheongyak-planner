@@ -1,9 +1,9 @@
 # 청약 일정 관리 · Cheongyak Planner 🏠
 
 성남·경기·서울의 **관심 단지를 직접 등록해 청약 일정을 관리하는 PC·폰 공용 웹앱**입니다.
-입주자모집공고·특별공급·1순위·2순위·무순위·당첨자 발표·서류제출·계약 날짜를 넣으면 **대시보드 D-day 카드, 월간 캘린더, 날짜순 타임라인**에 자동으로 모이고, **자금 계산기**와 **청약 체크리스트**로 자금·준비 상황까지 챙길 수 있습니다.
+입주자모집공고·특별공급·1순위·2순위·무순위·당첨자 발표·서류제출·계약 날짜를 넣으면 **대시보드 D-day 카드, 월간 캘린더, 날짜순 타임라인**에 자동으로 모이고, **자금 계산기**와 **청약 체크리스트**로 자금·준비 상황까지 챙길 수 있습니다. **청약홈 공고** 탭에서는 공공데이터포털 공식 API(한국부동산원_청약홈 분양정보 조회 서비스)로 매일 자동 수집한 최근 분양 공고를 보고 **`+ 관심 단지에 담기`**로 바로 내 보드에 넣을 수 있습니다.
 
-- 구성 파일: `index.html`, `styles.css`, `app.js`, `favicon.svg`, `README.md` (빌드 도구 없음, 정적 페이지 → GitHub Pages에 그대로 올리면 됨)
+- 구성 파일: `index.html`, `styles.css`, `app.js`, `favicon.svg`, `README.md` + 청약홈 공고 수집용 `scripts/fetch_applyhome.py`, `.github/workflows/fetch-applyhome.yml`, `data/applyhome.json` (빌드 도구 없음, 정적 페이지 → GitHub Pages에 그대로 올리면 됨)
 - Firebase SDK: `https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js`, `firebase-database-compat.js` (CDN)
 - 폰트: Pretendard Variable CDN (폴백 시스템 산세리프)
 - 기록은 **이 브라우저의 `localStorage`**(보드별 키)와 **Firebase Realtime Database의 내 보드**에 함께 저장되어 PC와 폰이 실시간으로 이어집니다.
@@ -12,8 +12,8 @@
 
 | 영역 | 내용 |
 | --- | --- |
-| **PC (861px 이상)** | 좌측 딥 네이비 사이드바(대시보드·관심 단지·청약 일정표·자금 계산기·청약 체크리스트 + A4 인쇄·요약 + 설정) + 상단바(동기화 배지·단지 추가) + 전역 **지역 필터 바**(전체/성남/경기/서울/기타, 대시보드·관심 단지·일정표에서 표시) |
-| **모바일 (860px 이하)** | 하단 탭바 5개(홈·단지·일정·자금·체크) + 상단 동기화 배지·설정 + 관심 단지 추가 FAB + 전역 지역 필터 칩(가로 스크롤). 모든 주요 버튼·입력은 44px 터치 타깃, 페이지 가로 넘침 0 |
+| **PC (861px 이상)** | 좌측 딥 네이비 사이드바(대시보드·관심 단지·청약 일정표·자금 계산기·청약 체크리스트·청약홈 공고 + A4 인쇄·요약 + 설정) + 상단바(동기화 배지·단지 추가) + 전역 **지역 필터 바**(전체/성남/경기/서울/기타, 대시보드·관심 단지·일정표에서 표시) |
+| **모바일 (860px 이하)** | 하단 탭바 6개(홈·단지·일정·자금·체크·공고) + 상단 동기화 배지·설정 + 관심 단지 추가 FAB + 전역 지역 필터 칩(가로 스크롤). 모든 주요 버튼·입력은 44px 터치 타깃, 페이지 가로 넘침 0 |
 
 디자인 톤은 차분한 부동산/플래너 스타일(딥 슬레이트·네이비 + 에메랄드 포인트, 밝은 배경)입니다.
 
@@ -54,6 +54,21 @@
 - 공통 기본 항목 8개: 청약통장 가입·납입 횟수(예치금), 무주택 세대 요건, 소득·자산 기준, 입주자모집공고문 확인, 세대주·거주기간 요건, 특별공급 대상 여부, 당첨 시 자금 조달 계획, 청약홈 계정·본인인증 준비.
 - **인라인 Enter 추가**(`+ 추가` 버튼, 헤더 `+ 항목 추가`는 입력칸으로 포커스), 완료 체크(동그라미 또는 본문 클릭, 완료일 기록), 진행률 막대·%, 휴지통 삭제 + 6초 `실행 취소`.
 
+### 6. 청약홈 공고 (공공데이터포털 공식 API) 🔑
+- **`scripts/fetch_applyhome.py`** (표준 라이브러리만 사용, 의존성 0)가 공공데이터포털 **한국부동산원_청약홈 분양정보 조회 서비스**(`data.go.kr` 15098547, Base `https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1`)에서 최근 90일 모집공고를 받아 **`data/applyhome.json`** 으로 정규화합니다.
+  - 엔드포인트 3종: `getAPTLttotPblancDetail`(APT) · `getRemndrLttotPblancDetail`(APT 무순위/잔여세대) · `getUrbtyOfctlLttotPblancDetail`(오피스텔/도시형/민간임대/생활숙박시설)
+  - `HSSPLY_ADRES` 기준 **성남 / 경기 / 서울 / 기타** 자동 분류(‘경기도 성남시 …’는 성남 우선), 날짜는 `YYYY-MM-DD`로 정규화, `(category, PBLANC_NO)` 중복 제거, 공고일 최신순 정렬
+  - 인증키는 `DATA_GO_KR_API_KEY` 환경변수(GitHub Actions Secret)로만 받습니다. Encoding 키/Decoding 키 모두 `unquote` 후 재인코딩해 처리하고, 인증 오류 시 원문 키로 한 번 더 시도합니다.
+  - 키가 없으면: 기존에 성공(`ok`) 데이터가 있으면 그대로 두고, 없으면 `{"status": "needs_key", ... "items": []}` 안내 파일을 기록한 뒤 exit 0 (워크플로우 실패 알림 방지). 전체 API 실패 시 `status: "error"` + 메시지를 기록(기존 `items` 보존)하고 exit 1.
+- **`.github/workflows/fetch-applyhome.yml`**: 매일 KST 08:00·14:00·20:00(`0 23 * * *` · `0 5 * * *` · `0 11 * * *` UTC) + 수동 `workflow_dispatch`. `DATA_GO_KR_API_KEY` Secret으로 스크립트를 실행하고 `data/applyhome.json` 변경 시 `github-actions[bot]`으로 자동 commit·push.
+- **새 탭 `청약홈 공고`** (PC 사이드바 6번째 + 모바일 하단 탭바 6번째 `공고`):
+  - `./data/applyhome.json?t=<타임스탬프>`를 필요할 때 fetch(5분 캐시, `새로고침` 버튼으로 즉시 재요청).
+  - **`needs_key` 상태**: 오류가 아닌 온보딩 카드 — *“아직 공식 API 키가 연결되지 않았어요”* + 3단계 요약(① `data.go.kr` 무료 활용신청 → ② GitHub Secret `DATA_GO_KR_API_KEY` 저장 → ③ Actions `Run workflow` 실행) + 공식 링크 버튼 3개.
+  - **`ok` 상태**: 마지막 업데이트 시각(KST)·건수·출처 메타, **지역 필터**(전체/성남/경기/서울/기타) · **유형 필터**(전체/APT/무순위(줍줍)/오피스텔 등, 칩 재클릭 시 전체) · **검색**(단지명·지역·위치·유형), 공고 카드(단지명·위치·지역/유형/공급 배지·총 세대수·일정 7종 D-day 칩·`공고문 보기` 공식 링크·공고번호).
+  - 카드의 **`+ 관심 단지에 담기`** → 내 보드 관심 단지에 **단지명·지역·위치·세대수·일정 7종(공고·특공·1순위·2순위·무순위·발표·계약)·공식 링크·메모**가 그대로 추가되고 토스트로 알려 줍니다. 이미 담긴 공고는 **`담김 ✓`(비활성)** — `ahId`와 단지명(공백·기호 무시) 둘 다로 중복을 막습니다. 담은 단지는 대시보드·일정표(달력·타임라인)·D-day에 자동 연동.
+  - **`error` 상태**: 경고 배너(원인·시도 시각·`Actions에서 로그 보기`) — 이전 공고가 있으면 그대로 보여 주고, 없으면 오류 카드만 표시.
+- **설정 모달**에 `청약홈 공식 API 연동 상태`(미연결 · 마지막 갱신 시각 · 건수)와 `수동 새로고침 (GitHub Actions)`·`공공데이터포털 API` 링크를 추가했습니다.
+
 ### 접근성 · 사용성
 - 모든 아이콘 버튼과 입력에 `aria-label`·`title`, 토글 버튼에 `aria-pressed`, 활성 탭에 `aria-current`, `:focus-visible` 포커스 링.
 - 빠른 추가 후 포커스 유지, 검색창 입력 중 포커스·커서 유지.
@@ -91,7 +106,7 @@
     households, area, price /* 만원 */, interest /* 1~5 */,
     status: 'interested'|'preparing'|'applied'|'won'|'lost'|'hold',
     noticeDate, specialDate, firstDate, secondDate, unrankedDate, announceDate, contractDate, // 'YYYY-MM-DD' 또는 ''
-    link, memo, isExample, createdAt, updatedAt
+    link, memo, ahId /* 청약홈 공고에서 담은 경우 공고번호 */, isExample, createdAt, updatedAt
   }],
   checklist: [{ id, text, done, doneAt, builtin, createdAt }],
   calc: { price, contractPct: 10|20, cash },   // 만원 단위
@@ -100,6 +115,14 @@
 ```
 - 브라우저 저장 키: `cheongyakPlanner.v1:{보드코드}` (보드별 분리)
 - Firebase 경로: `planners/{보드코드}` (예: `planners/chg_ab7itkl1rnfbpq3pvpbuve19`)
+
+## 청약홈 공식 API 연동 설정 (최초 1회)
+
+1. **공공데이터포털 활용신청**: https://www.data.go.kr/data/15098547/openapi.do → `활용신청` → 발급된 인증키 확인 (무료·자동승인).
+2. **GitHub Secret 등록**: 저장소 `Settings › Secrets and variables › Actions › New repository secret` → 이름 **`DATA_GO_KR_API_KEY`**, 값에 인증키 붙여넣기.
+3. **즉시 수집 실행**: `Actions › 청약홈 공고 자동 수집 › Run workflow` — 1~2분 뒤 `data/applyhome.json`이 `status: "ok"`로 바뀌고 사이트의 `청약홈 공고` 탭에 공고가 채워집니다. 이후 매일 08:00·14:00·20:00(KST)에 자동 갱신됩니다.
+
+> Secret 등록 전에는 `data/applyhome.json`이 `status: "needs_key"`이며, 앱은 이를 오류가 아닌 3단계 온보딩 안내 카드로 보여 줍니다. 로컬에서 직접 수집하려면 `DATA_GO_KR_API_KEY=... python3 scripts/fetch_applyhome.py`를 실행하면 됩니다.
 
 ## 배포 방법 (GitHub Pages)
 
@@ -120,6 +143,16 @@ git push -u origin main
 
 > 이 환경의 GitHub 연결(Pickle GitHub App)에 저장소 생성 권한이 없으면 `gh repo create`가 403으로 막힙니다. 그때는 GitHub 웹에서 빈 공개 저장소 `cheongyak-planner`를 만든 뒤 위 `git push`를 실행하고 Pages를 켜면 됩니다. (완성된 파일 묶음: `downloads/cheongyak-planner.zip`)
 
+## 검증 기록 (2026-12-29) — 청약홈 공고 탭·공식 API 연동
+
+- **문법 검사**: `python3 -m py_compile scripts/fetch_applyhome.py` OK, `esprima.parseScript()`로 `app.js` 전체(2,277줄, 129KB) 파싱 성공.
+- **단위 테스트 98/98 통과** (mock API JSON, HTTP 없음): `normalize_date`(여러 날짜 형식) · `classify_region`(성남/경기/서울/기타, “경기도 성남시”→성남) · `map_supply_type`(민간/공공/사전청약/무순위(줍줍)/불법행위 재공급/오피스텔/도시형/민간임대/생활숙박) · APT·잔여세대·오피스텔 날짜 정규화 및 폴백 · 최근 90일 필터·중복 제거·공고일 최신순 정렬 · Encoding/Decoding 키 처리와 원문 키 재시도 · 페이지네이션(2페이지 150건) · CLI `mock`(status ok, 성남3·경기2·서울3·기타1, APT5·잔여세대2·오피스텔등2) · 키 없음(`needs_key`, exit 0) · 키 없음 시 기존 `ok` 데이터 보존 · `workflow_dispatch` 경고 로그 · 전체 API 실패(`status: error`, 기존 items 9건 보존, exit 1).
+- **Playwright E2E 120/120 통과** (Chromium headless, 로컬 HTTP 서버, 테스트 보드 `?b=chg_test_api_tab`(데스크톱) / `?b=chg_test_mobile_api`(모바일), 콘솔·페이지 에러 **0건**):
+  - **데스크톱 1440×900**: 실제 `data/applyhome.json`(needs_key) 온보딩 카드·3단계·공식 링크 3개, mock `ok` 데이터(성남·경기·서울·기타 샘플 9건) 주입 시 지역 필터(전체9·성남3·경기2·서울3·기타1)·유형 필터(전체9·APT5·무순위(줍줍)2·오피스텔 등2, 칩 토글)·검색('판교' 2건·'마포' 1건·결과 없음→필터 초기화)·카드 필드(위치·배지·총 1,200세대·일정 6종 D-day 칩·공식 공고문 URL)·**`+ 관심 단지에 담기` → 관심 단지 카드(단지명·위치·지역·공급유형·세대수·일정 7종·공식 링크·메모)·일정표(타임라인 및 다음 달 달력)·대시보드 KPI 연동**·**중복 방지(`담김 ✓` 비활성 + 이름 기반 중복 방지)**·새로고침 유지·`localStorage`에 `ahId` 저장·설정 모달 연동 상태·`error` 상태 3종(stale items 유지 / 빈 items / 네트워크 실패) UI·기존 5개 탭 회귀 없음·모든 탭 가로 넘침 0.
+  - **모바일 390×844 (터치)**: 하단 탭바 **6개**(홈·단지·일정·자금·체크·공고, 각 65×58px, 화면 0~390 안 균등 배치, 라벨 넘침 없음), `공고` 탭에서 needs_key 온보딩·mock 카드 1열 배치·모든 버튼/링크/입력 터치 타깃 ≥44px·FAB 숨김·탭으로 담기→토스트→관심 단지 반영·6개 탭 전환 모두 가로 넘침 0·콘솔 에러 0.
+  - **정리**: Firebase 테스트 보드 2개(`chg_test_api_tab`, `chg_test_mobile_api`) 삭제 후 `null` 확인, 실제 기본 보드(`chg_ab7itkl1rnfbpq3pvpbuve19`)는 `ts` 동일(변경 없음) 확인.
+- **스크린샷**: `downloads/cheongyak-api-desktop.png` (청약홈 공고 탭, mock 데이터 1440×900), `downloads/cheongyak-api-mobile.png` (모바일 하단 탭바 6개 + 청약홈 공고 탭 390×844)
+
 ## 검증 기록 (2026-12-28)
 
 - **문법 검사**: `esprima.parseScript()`로 `app.js` 전체(1,953줄, 119KB) 파싱 성공.
@@ -132,11 +165,67 @@ git push -u origin main
 
 ## GitHub 저장소 · 배포 상태
 
-- 2026-12-28 `gh repo create nkpine1115-del/cheongyak-planner --public` 시도 결과: `GraphQL: Resource not accessible by integration (createRepository)` — GitHub App 토큰에 저장소 생성 권한이 없어 저장소 생성·push는 막혀 있습니다. 로컬 `git` 저장소(`projects/cheongyak-planner`)에 `main` 브랜치로 커밋을 준비해 두었습니다.
-- 경주님이 GitHub에서 빈 공개 저장소 `cheongyak-planner`를 만들면 바로 아래를 실행해 올리고 Pages를 켜면 됩니다.
+- 저장소: https://github.com/nkpine1115-del/cheongyak-planner (공개, `main`) · GitHub Pages: https://nkpine1115-del.github.io/cheongyak-planner/
+- 2026-12-29 **청약홈 공고 탭·공식 API 연동 코드 push 완료** (`app.js`, `index.html`, `styles.css`, `scripts/fetch_applyhome.py`, `data/applyhome.json`).
+- **워크플로우 파일만 별도 등록 필요**: 이 환경의 GitHub 연결(Pickle GitHub App)에는 `workflows` 권한이 없어 `.github/workflows/fetch-applyhome.yml`이 포함된 push가 아래처럼 거부됩니다.
+  `! [remote rejected] main -> main (refusing to allow a GitHub App to create or update workflow '.github/workflows/fetch-applyhome.yml' without 'workflows' permission)`
+  나머지 코드는 그대로 올라가 있고, 워크플로우 파일은 GitHub 웹에서 한 번만 추가하면 됩니다.
+- **GitHub 웹에서 추가하는 방법**: 저장소 → `Add file › Create new file` → 파일 이름에 `.github/workflows/fetch-applyhome.yml` 입력 → 아래 내용 붙여넣기 → `Commit changes`.
+  같은 파일 내용은 `downloads/fetch-applyhome.yml`과 로컬 `projects/cheongyak-planner/.github/workflows/fetch-applyhome.yml`에도 있습니다.
 
-```bash
-cd projects/cheongyak-planner
-git remote add origin https://github.com/nkpine1115-del/cheongyak-planner.git
-git push -u origin main
+```yaml
+name: 청약홈 공고 자동 수집
+
+# 청약홈 공식 API(공공데이터포털 한국부동산원_청약홈 분양정보 조회 서비스)에서
+# 최근 90일 분양 공고를 받아 data/applyhome.json 으로 저장합니다.
+# 필요 사전 준비: 저장소 Settings › Secrets and variables › Actions 에
+#                 DATA_GO_KR_API_KEY 이름으로 공공데이터포털 인증키를 등록.
+
+on:
+  schedule:
+    # 매일 KST 08:00 · 14:00 · 20:00 (UTC 23:00 · 05:00 · 11:00)
+    - cron: '0 23 * * *'
+    - cron: '0 5 * * *'
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-applyhome
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 청약홈 공고 수집 (scripts/fetch_applyhome.py)
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/fetch_applyhome.py
+
+      - name: data/applyhome.json 변경 시 커밋 · 푸시
+        if: always() && !cancelled()
+        run: |
+          if [ -z "$(git status --porcelain data/applyhome.json)" ]; then
+            echo "data/applyhome.json 변경 없음 — 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/applyhome.json
+          git commit -m "chore(data): 청약홈 공고 자동 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+          git push
 ```
+
+- 워크플로우가 등록되면 `Actions` 탭에 **청약홈 공고 자동 수집**이 나타납니다. 그다음 `DATA_GO_KR_API_KEY` Secret을 등록하고 `Run workflow`를 한 번 누르면 `data/applyhome.json`이 실제 공고로 채워집니다.
