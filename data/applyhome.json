@@ -1,20 +1,20 @@
 {
-  "updatedAt": "2026-12-29T20:39:34+09:00",
+  "updatedAt": "2026-12-30T08:27:26+09:00",
   "source": "한국부동산원_청약홈 분양정보 조회 서비스 (공공데이터포털 data.go.kr 15098547)",
   "sourceUrl": "https://www.data.go.kr/data/15098547/openapi.do",
   "status": "ok",
-  "message": "최근 90일 청약홈 공고 226건을 불러왔어요.",
+  "message": "최근 90일 청약홈 공고 224건을 불러왔어요.",
   "days": 90,
   "regionCounts": {
     "성남": 5,
-    "경기": 88,
-    "서울": 29,
+    "경기": 87,
+    "서울": 28,
     "기타": 104
   },
   "categoryCounts": {
-    "APT": 113,
+    "APT": 112,
     "잔여세대": 93,
-    "오피스텔 등": 20
+    "오피스텔 등": 19
   },
   "items": [
     {
@@ -5404,55 +5404,6 @@
       "contact": "0448663666",
       "moveIn": "202903",
       "homepage": "https://sj3.lynn.co.kr/"
-    },
-    {
-      "id": "2026820010",
-      "name": "인천계양 A17블록 신혼희망타운(공공분양)(본청약)",
-      "region": "경기",
-      "location": "인천광역시 계양구 귤현동, 동양동, 박촌동, 병방동, 상야동, 경기도 부천시 대장동, 서울특별시 강서구 오곡동 일원 인천계양 테크노밸리 공공주택지구 내 A17블록",
-      "supplyType": "공공분양",
-      "units": 309,
-      "dates": {
-        "announce": "2026-09-30",
-        "special": "",
-        "first": "2026-10-19",
-        "second": "2026-10-23",
-        "remndr": "",
-        "winner": "2026-11-05",
-        "contract": "2027-02-23"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026820010&pblancNo=2026820010",
-      "category": "APT",
-      "houseType": "신혼희망타운",
-      "detailType": "국민",
-      "areaName": "인천",
-      "contact": "0325654777",
-      "moveIn": "202911",
-      "homepage": "https://apply.lh.or.kr"
-    },
-    {
-      "id": "2026950085",
-      "name": "잠실에떼르넬비욘드",
-      "region": "서울",
-      "location": "서울특별시 송파구 방이동 34-1번지 일대",
-      "supplyType": "오피스텔",
-      "units": 9,
-      "dates": {
-        "announce": "2026-09-30",
-        "special": "",
-        "first": "2026-10-07",
-        "second": "",
-        "remndr": "",
-        "winner": "2026-10-14",
-        "contract": "2026-10-16"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectPRMOLttotPblancDetailView.do?houseManageNo=2026950085&pblancNo=2026950085&houseSecd=02",
-      "category": "오피스텔 등",
-      "houseType": "도시형/오피스텔/생활숙박시설/민간임대",
-      "detailType": "오피스텔",
-      "areaName": "서울",
-      "contact": "15225914",
-      "moveIn": "202610"
     }
   ]
 }
