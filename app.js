@@ -34,7 +34,7 @@
 
   var VIEWS = ['dashboard', 'complexes', 'calendar', 'finance', 'checklist', 'applyhome'];
   var VIEW_META = {
-    dashboard: { title: '대시보드', sub: '관심 단지와 다가오는 청약 일정을 한눈에' },
+    dashboard: { title: '대시보드', sub: '다가오는 청약홈 공고와 관심 단지 일정을 한눈에' },
     complexes: { title: '관심 단지', sub: '관심 단지 등록·수정과 청약 일정 날짜 관리' },
     calendar:  { title: '청약 일정표', sub: '월간 캘린더와 날짜순 타임라인' },
     finance:   { title: '자금 계산기', sub: '계약금·중도금·잔금과 필요 대출액 계산' },
@@ -175,7 +175,11 @@
     if (d.getMonth() !== +p[1] - 1 || d.getDate() !== +p[2]) return null;
     return d;
   }
-  function todayStr() { return ymd(new Date()); }
+  /* 오늘 날짜 — 브라우저 시간대와 상관없이 Asia/Seoul(한국) 날짜 기준으로 D-day를 계산해요 */
+  function todayStr() {
+    var k = new Date(Date.now() + 9 * 3600000);
+    return k.getUTCFullYear() + '-' + pad2(k.getUTCMonth() + 1) + '-' + pad2(k.getUTCDate());
+  }
   function addDaysStr(s, n) {
     var d = parseYmd(s) || new Date();
     d.setDate(d.getDate() + n);
@@ -338,36 +342,52 @@
     return null;
   }
 
-  /* ---------------- 예시 데이터 (가상 샘플 · [예시] 표시) ---------------- */
-  function buildExampleData() {
-    var today = todayStr();
-    function d(n) { return addDaysStr(today, n); }
-    var now = Date.now();
-    var memoEx = '실제 분양 공고가 아닌 가상 예시예요. 실제 단지를 등록할 때는 청약홈 모집공고를 확인하세요.';
-    var list = [
-      {
-        id: uid('cx'), name: '[예시] 성남 판교 뉴홈타운', region: 'seongnam', location: '성남시 분당구 판교동',
-        supplyType: 'private', households: 1200, area: '59㎡ · 84㎡', price: 78000, interest: 4, status: 'preparing',
-        noticeDate: d(-6), specialDate: d(2), firstDate: d(3), secondDate: d(4), unrankedDate: '', announceDate: d(17), contractDate: d(31),
-        link: 'https://www.applyhome.co.kr', memo: memoEx, isExample: true, createdAt: now, updatedAt: now
-      },
-      {
-        id: uid('cx'), name: '[예시] 경기 광교 에코타운', region: 'gyeonggi', location: '수원시 영통구 이의동',
-        supplyType: 'private', households: 950, area: '84㎡', price: 62000, interest: 3, status: 'interested',
-        noticeDate: d(1), specialDate: d(8), firstDate: d(9), secondDate: d(10), unrankedDate: d(24), announceDate: d(16), contractDate: d(30),
-        link: 'https://www.applyhome.co.kr', memo: memoEx, isExample: true, createdAt: now - 1, updatedAt: now
-      },
-      {
-        id: uid('cx'), name: '[예시] 서울 마포 리버뷰', region: 'seoul', location: '서울 마포구 상암동',
-        supplyType: 'public', households: 600, area: '59㎡', price: 89000, interest: 5, status: 'interested',
-        noticeDate: d(-2), specialDate: d(5), firstDate: d(6), secondDate: d(7), unrankedDate: d(21), announceDate: d(14), contractDate: d(28),
-        link: 'https://www.applyhome.co.kr', memo: memoEx, isExample: true, createdAt: now - 2, updatedAt: now
-      }
-    ];
-    return normalize({
-      v: DATA_VERSION, updatedAt: now, complexes: list, checklist: defaultChecklist(),
-      calc: { price: 78000, contractPct: 10, cash: 20000 }, eventDone: {}
-    });
+  /* ---------------- 예전 기본 [예시] 샘플 정리 ----------------
+     처음 기본값으로 채워져 있던 가상 [예시] 단지 3곳은 실제 청약홈 공고가 아니라서
+     기본 제공을 없앴어요. 예전 보드에 남아 있는 '손대지 않은 기본 [예시] 단지'만
+     안전하게 지우고, 사용자가 직접 등록·수정한 실제 단지는 절대 건드리지 않아요. */
+  var LEGACY_EXAMPLE_MEMO = '실제 분양 공고가 아닌 가상 예시예요. 실제 단지를 등록할 때는 청약홈 모집공고를 확인하세요.';
+  var LEGACY_EXAMPLE_DEFS = [
+    { name: '[예시] 성남 판교 뉴홈타운', region: 'seongnam', location: '성남시 분당구 판교동' },
+    { name: '[예시] 경기 광교 에코타운', region: 'gyeonggi', location: '수원시 영통구 이의동' },
+    { name: '[예시] 서울 마포 리버뷰', region: 'seoul', location: '서울 마포구 상암동' }
+  ];
+  var LEGACY_EXAMPLE_CALC = { price: 78000, contractPct: 10, cash: 20000 };
+  function isUntouchedLegacyExample(c) {
+    if (!c || c.isExample !== true) return false;
+    if (str(c.memo) !== LEGACY_EXAMPLE_MEMO) return false;
+    if (str(c.link).replace(/\/+$/, '') !== 'https://www.applyhome.co.kr') return false;
+    for (var i = 0; i < LEGACY_EXAMPLE_DEFS.length; i++) {
+      var d = LEGACY_EXAMPLE_DEFS[i];
+      if (c.name === d.name && c.region === d.region && c.location === d.location) return true;
+    }
+    return false;
+  }
+  function isUntouchedDefaultChecklist(list) {
+    if (!Array.isArray(list) || list.length !== 8) return false;
+    var base = defaultChecklist();
+    for (var i = 0; i < base.length; i++) {
+      var it = list[i];
+      if (!it || it.id !== base[i].id || it.text !== base[i].text || it.done || it.doneAt) return false;
+    }
+    return true;
+  }
+  /* 손대지 않은 기본 [예시] 단지를 지우고, 바뀌었으면 true */
+  function sanitizeLegacyExamples(s) {
+    if (!s || !Array.isArray(s.complexes)) return false;
+    var before = s.complexes.length;
+    s.complexes = s.complexes.filter(function (c) { return !isUntouchedLegacyExample(c); });
+    if (s.complexes.length === before) return false;
+    /* 보드가 예전 기본 [예시] 상태 그대로였다면(체크리스트·자금계산기까지 기본값) 깔끔한 빈 보드로 되돌려요. */
+    var hadEventDone = s.eventDone && Object.keys(s.eventDone).length > 0;
+    if (s.complexes.length === 0 && !hadEventDone && isUntouchedDefaultChecklist(s.checklist) &&
+        s.calc && s.calc.price === LEGACY_EXAMPLE_CALC.price && s.calc.contractPct === LEGACY_EXAMPLE_CALC.contractPct && s.calc.cash === LEGACY_EXAMPLE_CALC.cash) {
+      var fresh = emptyState();
+      s.calc = fresh.calc;
+      s.checklist = fresh.checklist;
+      s.eventDone = {};
+    }
+    return true;
   }
 
   /* ---------------- 런타임 상태 ---------------- */
@@ -490,10 +510,12 @@
   function applyCloud(data, ts, first) {
     sync.seenTs = ts;
     state = normalize(data);
-    writeLocal();
+    var cleaned = sanitizeLegacyExamples(state);
+    if (cleaned) { state.updatedAt = Date.now(); writeLocal(); }
     render();
     setSyncStatus('online');
-    if (!first) toast('🔄 다른 기기와 맞췄어요');
+    if (cleaned) { pushNow(); toast('🧹 가상 [예시] 샘플을 정리했어요'); }
+    else if (!first) toast('🔄 다른 기기와 맞췄어요');
   }
   function onCloudValue(snap) {
     var val = snap.val();
@@ -904,10 +926,12 @@
     var soonList = upcoming.slice(0, 8);
     var soonHtml = soonList.length
       ? soonList.map(dashEventRowHtml).join('')
-      : emptyBox('다가오는 청약 일정이 없어요', '단지를 추가하고 모집공고·접수·발표 날짜를 넣으면 여기에 D-day가 표시돼요.', '<button type="button" class="btn btn-sm btn-primary" data-act="new-complex">' + icon('plus', 13) + ' 단지 추가</button>');
+      : emptyBox('다가오는 청약 일정이 없어요', '위 청약홈 다가오는 공고에서 [관심 단지에 담기]를 누르면 공고 일정이 여기에 자동으로 모여요.', '<button type="button" class="btn btn-sm btn-primary" data-act="new-complex">' + icon('plus', 13) + ' 단지 추가</button>');
     var cxListHtml = cx.length
       ? statusSumHtml(cx) + cxTopListHtml(cx)
-      : emptyBox('관심 단지가 없어요', '성남·경기·서울 관심 단지를 추가해 보세요.', '<button type="button" class="btn btn-sm btn-primary" data-act="new-complex">' + icon('plus', 13) + ' 단지 추가</button>');
+      : emptyBox('관심 단지가 없어요', '청약홈 다가오는 공고에서 [관심 단지에 담기]를 누르거나 [+ 단지 추가]로 직접 등록해 보세요.', '<button type="button" class="btn btn-sm btn-primary" data-act="new-complex">' + icon('plus', 13) + ' 단지 추가</button>');
+
+    html += ahDashSectionHtml();
 
     html += '<div class="dash-grid">' +
       '<section class="panel area-soon" aria-label="임박 일정 D-day">' +
@@ -1338,13 +1362,156 @@
       return hay.indexOf(q) >= 0;
     });
   }
+  /* ---------- 대시보드: 청약홈 다가오는 공고 ---------- */
+  /* 다음 일정 후보: 특공 → 1순위 → 2순위 → 무순위 → 발표 → 계약 (오늘 이후 가장 빠른 날짜) */
+  var AH_NEXT_FIELDS = [
+    ['special', 'special'], ['first', 'first'], ['second', 'second'],
+    ['remndr', 'unranked'], ['winner', 'announce'], ['contract', 'contract']
+  ];
+  function ahRegionLabelOf(key) {
+    if (key === 'seongnam') return '성남';
+    if (key === 'gyeonggi') return '경기';
+    if (key === 'seoul') return '서울';
+    if (key === 'etc') return '기타';
+    return '';
+  }
+  function ahRegionRank(label) {
+    if (label === '성남') return 0;
+    if (label === '경기') return 1;
+    if (label === '서울') return 2;
+    if (label === '기타') return 3;
+    return 4;
+  }
+  function ahNextMilestone(it, today) {
+    var dates = (it && it.dates) || {};
+    /* 잔여세대·무순위 공고는 '특공' 날짜가 무순위 접수일과 같은 값으로 들어오므로 특공을 건너뛰어요 */
+    var skipSpecial = str(it.category) === '잔여세대' || str(it.supplyType) === '무순위(줍줍)' || str(it.supplyType) === '임의공급';
+    var best = null;
+    for (var i = 0; i < AH_NEXT_FIELDS.length; i++) {
+      var f = AH_NEXT_FIELDS[i][0];
+      if (skipSpecial && f === 'special') continue;
+      var ds = dates[f];
+      if (!isYmd(ds) || ds < today) continue;
+      if (!best || ds < best.date) best = { date: ds, field: f, et: AH_NEXT_FIELDS[i][1], order: i };
+    }
+    return best;
+  }
+  /* 대시보드 지역 필터 → 청약홈 공고 지역 범위. 'all'은 관심 지역(성남·경기·서울)만 */
+  function ahDashRegions(regionKey) {
+    if (regionKey === 'all') return ['성남', '경기', '서울'];
+    var lab = ahRegionLabelOf(regionKey);
+    return lab ? [lab] : ['성남', '경기', '서울'];
+  }
+  function ahUpcomingFor(regionKey) {
+    var today = todayStr();
+    var regions = ahDashRegions(regionKey);
+    var out = [];
+    ahItems().forEach(function (it) {
+      if (regions.indexOf(str(it.region)) < 0) return;
+      var ms = ahNextMilestone(it, today);
+      if (!ms) return;
+      out.push({ item: it, ms: ms, diff: diffDays(today, ms.date) });
+    });
+    out.sort(function (a, b) {
+      if (a.ms.date !== b.ms.date) return a.ms.date < b.ms.date ? -1 : 1;
+      var ra = ahRegionRank(a.item.region), rb = ahRegionRank(b.item.region);
+      if (ra !== rb) return ra - rb;
+      if (a.ms.order !== b.ms.order) return a.ms.order - b.ms.order;
+      return String(a.item.name).localeCompare(String(b.item.name), 'ko');
+    });
+    return out;
+  }
+  function ahUpcomingCounts() {
+    var today = todayStr();
+    var counts = { '성남': 0, '경기': 0, '서울': 0, '기타': 0 };
+    ahItems().forEach(function (it) {
+      if (!ahNextMilestone(it, today)) return;
+      if (counts[it.region] != null) counts[it.region] += 1;
+    });
+    return counts;
+  }
+  function ahUpdatedShort(iso) {
+    var full = fmtIsoKst(iso);
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(full)) return full;
+    return full.slice(5, 7) + '/' + full.slice(8, 10) + ' ' + full.slice(11, 16);
+  }
+  function ahDashRowHtml(entry) {
+    var it = entry.item, ms = entry.ms;
+    var d = ddayOf(ms.date);
+    var et = EVENT_TYPES[ms.et] || EVENT_TYPES.special;
+    var added = ahIsAdded(it);
+    var regionKey = AH_REGION_KEYS[it.region] || 'etc';
+    var wd = WEEKDAYS[(parseYmd(ms.date) || new Date()).getDay()];
+    var linkUrl = /^https?:\/\//i.test(str(it.url)) ? str(it.url) : '';
+    var unitTxt = it.units ? ' · ' + numComma(it.units) + '세대' : '';
+    return '<article class="ahd-card" data-ahd-card="' + esc(it.id) + '" data-ahd-region="' + esc(it.region || '기타') + '" data-ahd-date="' + esc(ms.date) + '">' +
+      '<div class="ahd-top">' +
+        '<span class="dday ' + d.cls + '">' + esc(d.text) + '</span>' +
+        '<span class="ahd-badges">' +
+          '<span class="badge rg-' + regionKey + '">' + esc(it.region || '기타') + '</span>' +
+          '<span class="badge ah-cat-' + ahCatClass(it.category) + '">' + esc(ahCatLabel(it.category)) + '</span>' +
+          (it.supplyType && it.supplyType !== ahCatLabel(it.category) ? '<span class="badge sp-' + (AH_SUPPLY_KEYS[it.supplyType] || 'etc') + '">' + esc(it.supplyType) + '</span>' : '') +
+        '</span>' +
+        '<span class="ahd-when"><span class="badge ' + et.cls + '">' + esc(et.label) + '</span> <b>' + fmtShort(ms.date) + ' (' + wd + ')</b></span>' +
+      '</div>' +
+      '<h4 class="ahd-name">' + esc(it.name) + '</h4>' +
+      '<div class="ahd-loc">' + icon('pin', 12) + ' <span>' + esc(it.location || '공급위치 미공개') + unitTxt + '</span></div>' +
+      '<div class="ahd-sched"><span class="ahd-sched-lbl">다음 일정</span> <b>' + esc(et.full) + '</b> · ' + fmtShort(ms.date) + ' (' + wd + ') ' + esc(d.text) + '</div>' +
+      '<div class="ahd-foot">' +
+        '<button type="button" class="btn btn-sm ah-add-btn' + (added ? ' is-added' : '') + '" data-act="ah-add" data-id="' + esc(it.id) + '"' + (added ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + esc(it.name + (added ? ' 이미 관심 단지에 담김' : ' 관심 단지에 담기')) + '" title="' + (added ? '이미 관심 단지에 담겨 있어요' : '내 관심 단지에 단지명·일정·공식 링크를 그대로 담기') + '">' + icon(added ? 'check' : 'plus', 13) + ' ' + (added ? '담김 ✓' : '관심 단지에 담기') + '</button>' +
+        (linkUrl ? '<a class="btn btn-sm btn-link" href="' + esc(linkUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(it.name + ' 청약홈 공고문 새 창에서 열기') + '" title="청약홈 공고문 새 창에서 열기">' + icon('external', 13) + ' 공고문</a>' : '') +
+      '</div>' +
+    '</article>';
+  }
+  function ahDashSectionHtml() {
+    var scopeLabel = ui.region === 'all' ? '성남·경기·서울' : (REGIONS[ui.region] || REGIONS.etc).label;
+    var d = ah.data;
+    var updatedBadge = (d && d.updatedAt) ? '<span class="ahd-updated" title="data/applyhome.json 마지막 갱신 시각 (KST)">' + icon('clock', 12) + ' ' + esc(ahUpdatedShort(d.updatedAt)) + ' 갱신</span>' : '';
+    var counts = ahUpcomingCounts();
+    var scopeStat = '<span class="ahd-scope">' + esc(scopeLabel) + ' · 성남 ' + counts['성남'] + ' · 경기 ' + counts['경기'] + ' · 서울 ' + counts['서울'] + (ui.region === 'etc' ? ' · 기타 ' + counts['기타'] : '') + '</span>';
+
+    var count = 0, body = '', foot = '';
+    if (!d) {
+      if (ah.failed) {
+        body = '<div class="empty-box ahd-state" role="alert"><b>청약홈 공고를 불러오지 못했어요</b><span>data/applyhome.json 파일을 읽지 못했습니다 (' + esc(ah.error || '네트워크 오류') + ').</span><div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-act="ah-refresh">' + icon('refresh', 13) + ' 다시 불러오기</button><button type="button" class="btn btn-sm" data-act="go-view" data-view="applyhome">청약홈 공고 탭 보기</button></div></div>';
+      } else {
+        body = '<div class="empty-box ahd-state"><b>청약홈 공고를 불러오고 있어요…</b><span>잠시만 기다려 주세요.</span></div>';
+      }
+    } else if (d.status === 'needs_key') {
+      body = '<div class="empty-box ahd-state"><b>아직 청약홈 공식 API 키가 연결되지 않았어요</b><span>공공데이터포털 인증키를 GitHub Actions에 등록하면 실제 다가오는 공고가 대시보드에 바로 표시돼요.</span><div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-act="go-view" data-view="applyhome">연결 방법 보기</button><button type="button" class="btn btn-sm" data-act="ah-refresh">' + icon('refresh', 13) + ' 새로고침</button></div></div>';
+    } else if (d.status === 'error' && !ahItems().length) {
+      body = '<div class="empty-box ahd-state" role="alert"><b>청약홈 공고 수집에 문제가 있어요</b><span>' + esc(d.message || '공공데이터포털 API 응답을 받지 못했어요.') + '</span><div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-act="ah-refresh">' + icon('refresh', 13) + ' 다시 불러오기</button><button type="button" class="btn btn-sm" data-act="go-view" data-view="applyhome">청약홈 공고 탭 보기</button></div></div>';
+    } else {
+      var list = ahUpcomingFor(ui.region);
+      count = list.length;
+      var warn = d.status === 'error' ? ahErrorHtml(d, false) : '';
+      if (!list.length) {
+        var emptyBtns = (ui.region !== 'all' ? '<button type="button" class="btn btn-sm btn-primary" data-act="set-region" data-region="all">전체 지역(성남·경기·서울) 보기</button>' : '') +
+          '<button type="button" class="btn btn-sm" data-act="go-view" data-view="applyhome">청약홈 공고 탭에서 최근 공고 보기</button>';
+        body = warn + '<div class="empty-box ahd-state"><b>' + esc(scopeLabel) + '에 다가오는 청약홈 공고가 없어요</b><span>지역 필터를 바꾸거나 청약홈 공고 탭에서 최근 공고를 확인해 보세요.</span><div class="btn-row">' + emptyBtns + '</div></div>';
+      } else {
+        body = warn + '<div class="ahd-grid">' + list.slice(0, 8).map(ahDashRowHtml).join('') + '</div>';
+        foot = '<div class="panel-foot"><button type="button" class="more" data-act="ah-view-all" data-region="' + esc(ui.region) + '" title="청약홈 공고 탭으로 이동">청약홈 공고 탭에서 전체 ' + list.length + '건 보기 →</button></div>';
+      }
+    }
+
+    return '<section class="panel ahd-panel" id="ahdSection" aria-label="청약홈 다가오는 공고">' +
+      '<div class="panel-head ahd-head">' +
+        '<h3><span aria-hidden="true">📢</span> 청약홈 다가오는 공고 <span class="panel-count" id="ahdCount">' + count + '</span></h3>' +
+        '<span class="ahd-meta">' + updatedBadge + scopeStat + '</span>' +
+        '<button type="button" class="btn btn-sm ahd-refresh" data-act="ah-refresh" aria-label="청약홈 공고 데이터 다시 불러오기" title="청약홈 공고 데이터 다시 불러오기">' + icon('refresh', 13) + '<span> 새로고침</span></button>' +
+      '</div>' +
+      '<div class="panel-body ahd-body">' + body + '</div>' +
+      foot +
+    '</section>';
+  }
   function loadApplyhome(force, notify) {
     if (ah.loading) return;
     if (!force && ah.loaded && (Date.now() - ah.at) < 5 * 60 * 1000) return;
     ah.loading = true;
     ah.failed = false;
     ah.error = '';
-    if (ui.view === 'applyhome') renderView();
+    if (ui.view === 'applyhome' || ui.view === 'dashboard') renderView();
     updateAhSettingsBox();
     var url = AH_DATA_URL + '?t=' + Date.now();
     fetch(url, { cache: 'no-store' })
@@ -1366,7 +1533,7 @@
       .then(function () {
         ah.loading = false;
         renderNav();
-        if (ui.view === 'applyhome') renderView();
+        if (ui.view === 'applyhome' || ui.view === 'dashboard') renderView();
         updateAhSettingsBox();
         if (notify) toast(ah.failed ? '공고 데이터를 새로 불러오지 못했어요 — 잠시 후 다시 시도해 주세요' : '청약홈 공고를 새로 불러왔어요');
       });
@@ -1861,10 +2028,9 @@
       '<div class="set-sec">' +
         '<h4>데이터</h4>' +
         '<div class="btn-row">' +
-          '<button type="button" class="btn btn-sm" data-act="fill-example" aria-label="예시 데이터 다시 채우기" title="가상 예시 단지 3곳 다시 채우기">✨ 예시 데이터 다시 채우기</button>' +
           '<button type="button" class="btn btn-sm btn-danger" data-act="start-empty" aria-label="빈 보드로 시작" title="모든 데이터를 지우고 빈 보드로 시작">🧹 빈 보드로 시작</button>' +
         '</div>' +
-        '<p class="set-help">[예시] 단지 3곳(성남·경기·서울 각 1곳)은 실제 분양 공고가 아닌 가상 샘플이에요. 모든 기록은 이 브라우저와 내 보드(Firebase 경로 planners/' + esc(sync.boardId) + ')에 저장돼요.</p>' +
+        '<p class="set-help">모든 기록은 이 브라우저와 내 보드(Firebase 경로 planners/' + esc(sync.boardId) + ')에 저장돼요. 청약홈 다가오는 공고는 data/applyhome.json에서 자동으로 불러와요.</p>' +
       '</div>';
     openModal('settings', html, { title: '설정 · 백업 · 동기화', wide: true });
     updateSyncPanelState();
@@ -1996,7 +2162,7 @@
       '<h2>3. 다가오는 당첨 발표</h2>' + prTable(['날짜', 'D-day', '단지', '지역'], annRows, '예정된 당첨 발표가 없습니다.') +
       '<h2>4. 자금 계산 요약</h2>' + prTable(['항목', '금액'], calcRows, '계산 내용이 없습니다.') +
       '<h2>5. 청약 체크리스트</h2>' + prTable(['완료', '항목', '완료일'], clRows, '체크리스트 항목이 없습니다.') +
-      '<p class="pr-note">[예시] 표시가 붙은 단지는 실제 분양 공고가 아닌 가상 샘플입니다. 실제 일정·자격·금액은 청약홈과 모집공고문에서 꼭 확인하세요.</p>' +
+      '<p class="pr-note">실제 일정·자격·금액은 청약홈과 모집공고문에서 꼭 확인하세요.</p>' +
       '<p class="pr-foot">청약 일정 관리(Cheongyak Planner)에서 자동 생성한 A4 요약입니다. · 인쇄 대화상자에서 "PDF로 저장"을 선택하면 파일로 보관할 수 있어요.</p>';
   }
   function printReport() {
@@ -2012,7 +2178,7 @@
     ui.view = v;
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* 무시 */ }
     render();
-    if (v === 'applyhome') loadApplyhome(false);
+    if (v === 'applyhome' || v === 'dashboard') loadApplyhome(false);
     try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ }
   }
   function shiftMonth(delta) {
@@ -2143,14 +2309,15 @@
       case 'export-json': exportJson(); break;
       case 'import-json': { var fi3 = $('importFile'); if (fi3) fi3.click(); break; }
       case 'print-report': printReport(); break;
-      case 'fill-example':
-        openConfirm('예시 데이터 다시 채우기', '지금 보드의 모든 단지·일정·체크리스트를 가상의 [예시] 데이터로 바꿉니다. 계속할까요?', '예시로 채우기', false, function () {
-          state = buildExampleData();
-          afterEdit();
-          setView('dashboard');
-          toast('✨ 예시 데이터를 채웠어요');
-        });
+      case 'ah-view-all': {
+        var viewRg = t.getAttribute('data-region') || 'all';
+        var viewAhRg = (viewRg === 'all') ? 'all' : ahRegionLabelOf(viewRg);
+        ui.ahRegion = (viewAhRg === 'all' || AH_REGION_LABELS.indexOf(viewAhRg) >= 0) ? viewAhRg : 'all';
+        ui.ahType = 'all';
+        ui.ahSearch = '';
+        setView('applyhome');
         break;
+      }
       case 'start-empty':
         openConfirm('빈 보드로 시작', '지금 보드의 모든 단지·일정·메모를 지우고 빈 보드로 시작합니다.\n되돌릴 수 없으니 필요하면 먼저 설정에서 JSON 내보내기로 백업해 두세요.', '모두 지우고 시작', true, function () {
           state = emptyState();
@@ -2238,8 +2405,13 @@
     sync.boardId = resolveBoardId();
     var local = loadLocal();
     hadLocalState = !!local;
-    state = local ? normalize(local) : buildExampleData();
-    if (!local) writeLocal();
+    if (local) {
+      state = normalize(local);
+      if (sanitizeLegacyExamples(state)) { state.updatedAt = Date.now(); writeLocal(); }
+    } else {
+      state = emptyState();
+      writeLocal();
+    }
 
     var savedView = '';
     try { savedView = localStorage.getItem(VIEW_KEY) || ''; } catch (e) { savedView = ''; }
@@ -2268,7 +2440,7 @@
     render();
     if (sync.localOnly) setSyncStatus('local');
     else startSync();
-    if (ui.view === 'applyhome') loadApplyhome(false);
+    loadApplyhome(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
