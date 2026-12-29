@@ -764,12 +764,21 @@
     bar.hidden = !show;
     if (!show) { bar.innerHTML = ''; return; }
     var all = state.complexes;
+    /* 대시보드에서는 청약홈 다가오는 공고 건수로 지역별 개수를 보여줘요 (공고 데이터가 없으면 관심 단지 수) */
+    var ahCounts = (ui.view === 'dashboard' && ah.data && ah.data.status !== 'needs_key') ? ahUpcomingCounts() : null;
     var html = '<span class="rb-label" aria-hidden="true">지역</span>';
     var opts = [['all', '전체']].concat(REGION_ORDER.map(function (r) { return [r, REGIONS[r].label]; }));
     opts.forEach(function (o) {
-      var n = o[0] === 'all' ? all.length : all.filter(function (c) { return c.region === o[0]; }).length;
+      var n, unit;
+      if (ahCounts) {
+        n = o[0] === 'all' ? (ahCounts['성남'] + ahCounts['경기'] + ahCounts['서울']) : (ahCounts[o[1]] || 0);
+        unit = '공고 ' + n + '건';
+      } else {
+        n = o[0] === 'all' ? all.length : all.filter(function (c) { return c.region === o[0]; }).length;
+        unit = n + '곳';
+      }
       var on = ui.region === o[0];
-      html += '<button type="button" class="fchip region-chip' + (on ? ' on' : '') + '" data-act="set-region" data-region="' + o[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + o[1] + ' 지역만 보기 (' + n + '곳)" title="' + o[1] + ' 지역만 보기">' + o[1] + ' <span class="fc-n">' + n + '</span></button>';
+      html += '<button type="button" class="fchip region-chip' + (on ? ' on' : '') + '" data-act="set-region" data-region="' + o[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + o[1] + ' 지역만 보기 (' + unit + ')" title="' + o[1] + ' 지역만 보기' + (ahCounts ? ' · 다가오는 청약홈 공고 ' + n + '건' : '') + '">' + o[1] + ' <span class="fc-n">' + n + '</span></button>';
     });
     bar.innerHTML = html;
   }
@@ -1533,6 +1542,7 @@
       .then(function () {
         ah.loading = false;
         renderNav();
+        renderRegionBar();
         if (ui.view === 'applyhome' || ui.view === 'dashboard') renderView();
         updateAhSettingsBox();
         if (notify) toast(ah.failed ? '공고 데이터를 새로 불러오지 못했어요 — 잠시 후 다시 시도해 주세요' : '청약홈 공고를 새로 불러왔어요');
