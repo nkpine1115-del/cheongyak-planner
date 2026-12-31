@@ -1,19 +1,19 @@
 {
-  "updatedAt": "2026-12-31T20:38:55+09:00",
+  "updatedAt": "2027-01-01T08:27:22+09:00",
   "source": "한국부동산원_청약홈 분양정보 조회 서비스 (공공데이터포털 data.go.kr 15098547)",
   "sourceUrl": "https://www.data.go.kr/data/15098547/openapi.do",
   "status": "ok",
-  "message": "최근 90일 청약홈 공고 226건을 불러왔어요.",
+  "message": "최근 90일 청약홈 공고 218건을 불러왔어요.",
   "days": 90,
   "regionCounts": {
     "성남": 5,
-    "경기": 90,
+    "경기": 86,
     "서울": 27,
-    "기타": 104
+    "기타": 100
   },
   "categoryCounts": {
-    "APT": 116,
-    "잔여세대": 91,
+    "APT": 110,
+    "잔여세대": 89,
     "오피스텔 등": 19
   },
   "items": [
@@ -5262,198 +5262,6 @@
       "contact": "0424776565",
       "moveIn": "202709",
       "homepage": "https://도안푸르지오디아델.com"
-    },
-    {
-      "id": "2026000468",
-      "name": "쌍용 더 플래티넘 한강",
-      "region": "경기",
-      "location": "경기도 양평군 양서면 용담리 212-3번지 일원",
-      "supplyType": "민간분양",
-      "units": 333,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-12",
-        "first": "2026-10-13",
-        "second": "2026-10-14",
-        "remndr": "",
-        "winner": "2026-10-20",
-        "contract": "2026-11-02"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000468&pblancNo=2026000468",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "경기",
-      "contact": "18660333",
-      "moveIn": "202905",
-      "homepage": "http://쌍용더플래티넘한강.com"
-    },
-    {
-      "id": "2026000386",
-      "name": "용인 양지 서희스타힐스 하이뷰 (조합원 취소분)",
-      "region": "경기",
-      "location": "경기도 용인시 처인구 양지읍 양지리 산105-8번지 일원",
-      "supplyType": "민간분양",
-      "units": 48,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-12",
-        "first": "2026-10-13",
-        "second": "2026-10-14",
-        "remndr": "",
-        "winner": "2026-10-20",
-        "contract": "2026-11-02"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000386&pblancNo=2026000386",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "경기",
-      "contact": "15447885",
-      "moveIn": "203009",
-      "homepage": "https://www.starhills-yg.co.kr"
-    },
-    {
-      "id": "2026000463",
-      "name": "향남역 그로브 스위첸",
-      "region": "경기",
-      "location": "경기도 화성특례시 만세구 향남읍 하길리 404-2번지 일원",
-      "supplyType": "민간분양",
-      "units": 933,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-12",
-        "first": "2026-10-13",
-        "second": "2026-10-14",
-        "remndr": "",
-        "winner": "2026-10-20",
-        "contract": "2026-11-02"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000463&pblancNo=2026000463",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "경기",
-      "contact": "18441050",
-      "moveIn": "202906",
-      "homepage": "https://향남역스위첸.com"
-    },
-    {
-      "id": "2026930038",
-      "name": "고양 장항 아테라",
-      "region": "경기",
-      "location": "경기도 고양시 일산동구 장항동 529-26번지 일원",
-      "supplyType": "기타",
-      "units": 6,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-07",
-        "first": "",
-        "second": "",
-        "remndr": "2026-10-07",
-        "winner": "2026-10-14",
-        "contract": "2026-10-21"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026930038&pblancNo=2026930038",
-      "category": "잔여세대",
-      "houseType": "불법행위 재공급",
-      "areaName": "경기",
-      "contact": "023035741",
-      "moveIn": "202705",
-      "homepage": "https://www.arteragy.co.kr"
-    },
-    {
-      "id": "2026000494",
-      "name": "더샵 동인센트리체",
-      "region": "기타",
-      "location": "대구광역시 중구 동인동1가 9 일원",
-      "supplyType": "민간분양",
-      "units": 314,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-12",
-        "first": "2026-10-13",
-        "second": "2026-10-14",
-        "remndr": "",
-        "winner": "2026-10-20",
-        "contract": "2026-11-02"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000494&pblancNo=2026000494",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "대구",
-      "contact": "0537510152",
-      "moveIn": "202806",
-      "homepage": "http://더샵동인센트리체.kr"
-    },
-    {
-      "id": "2026000444",
-      "name": "제주시 이도이동 아이린8차 아파트",
-      "region": "기타",
-      "location": "제주특별자치도 제주시 이도이동 1045-3번지",
-      "supplyType": "민간분양",
-      "units": 45,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "",
-        "first": "2026-10-12",
-        "second": "2026-10-13",
-        "remndr": "",
-        "winner": "2026-10-19",
-        "contract": "2026-10-30"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000444&pblancNo=2026000444",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "제주",
-      "contact": "0647121135",
-      "moveIn": "202611",
-      "homepage": "https://blog.naver.com/him2729"
-    },
-    {
-      "id": "2026000498",
-      "name": "천안 아이파크 시티 2단지(2회차)",
-      "region": "기타",
-      "location": "충청남도 천안시 서북구 부대동 409-1 외 46필지",
-      "supplyType": "민간분양",
-      "units": 61,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-12",
-        "first": "2026-10-13",
-        "second": "2026-10-14",
-        "remndr": "",
-        "winner": "2026-10-20",
-        "contract": "2026-11-02"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000498&pblancNo=2026000498",
-      "category": "APT",
-      "detailType": "민영",
-      "areaName": "충남",
-      "contact": "15516013",
-      "moveIn": "202808",
-      "homepage": "https://cheonan-iparkcity2.com/"
-    },
-    {
-      "id": "2026930039",
-      "name": "탕정 푸르지오 리버파크",
-      "region": "기타",
-      "location": "충청남도 아산시 탕정면 갈산리 977번지",
-      "supplyType": "기타",
-      "units": 3,
-      "dates": {
-        "announce": "2026-10-02",
-        "special": "2026-10-07",
-        "first": "",
-        "second": "",
-        "remndr": "2026-10-07",
-        "winner": "2026-10-13",
-        "contract": "2026-10-16"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026930039&pblancNo=2026930039",
-      "category": "잔여세대",
-      "houseType": "불법행위 재공급",
-      "areaName": "충남",
-      "contact": "15552672",
-      "moveIn": "202612",
-      "homepage": "https://www.prugio.com/ht/2023/tangjeong_c2"
     }
   ]
 }
