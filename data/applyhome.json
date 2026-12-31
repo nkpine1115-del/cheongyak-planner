@@ -1,22 +1,143 @@
 {
-  "updatedAt": "2026-12-30T20:35:53+09:00",
+  "updatedAt": "2026-12-31T09:08:34+09:00",
   "source": "한국부동산원_청약홈 분양정보 조회 서비스 (공공데이터포털 data.go.kr 15098547)",
   "sourceUrl": "https://www.data.go.kr/data/15098547/openapi.do",
   "status": "ok",
-  "message": "최근 90일 청약홈 공고 224건을 불러왔어요.",
+  "message": "최근 90일 청약홈 공고 226건을 불러왔어요.",
   "days": 90,
   "regionCounts": {
     "성남": 5,
-    "경기": 87,
-    "서울": 28,
+    "경기": 90,
+    "서울": 27,
     "기타": 104
   },
   "categoryCounts": {
-    "APT": 112,
-    "잔여세대": 93,
+    "APT": 116,
+    "잔여세대": 91,
     "오피스텔 등": 19
   },
   "items": [
+    {
+      "id": "2026000656",
+      "name": "고양창릉지구 S-2블록 공공분양주택",
+      "region": "경기",
+      "location": "경기도 고양시 덕양구 도내동 일원 고양창릉 공공주택지구내 S-2블록",
+      "supplyType": "공공분양",
+      "units": 773,
+      "dates": {
+        "announce": "2026-12-30",
+        "special": "",
+        "first": "2027-01-25",
+        "second": "2027-01-26",
+        "remndr": "",
+        "winner": "2027-02-17",
+        "contract": "2027-05-17"
+      },
+      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000656&pblancNo=2026000656",
+      "category": "APT",
+      "detailType": "국민",
+      "areaName": "경기",
+      "contact": "0319432230",
+      "moveIn": "203001",
+      "homepage": "https://apply.lh.or.kr"
+    },
+    {
+      "id": "2026000655",
+      "name": "고양창릉지구 S-2블록 지분적립형 분양주택",
+      "region": "경기",
+      "location": "경기도 고양시 덕양구 도내동 일원 고양창릉 공공주택지구내 S-2블록",
+      "supplyType": "공공분양",
+      "units": 284,
+      "dates": {
+        "announce": "2026-12-30",
+        "special": "",
+        "first": "2027-01-25",
+        "second": "2027-01-27",
+        "remndr": "",
+        "winner": "2027-02-18",
+        "contract": "2027-06-16"
+      },
+      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000655&pblancNo=2026000655",
+      "category": "APT",
+      "detailType": "국민",
+      "areaName": "경기",
+      "contact": "0319432230",
+      "moveIn": "203001",
+      "homepage": "https://apply.lh.or.kr"
+    },
+    {
+      "id": "2026000647",
+      "name": "구리갈매역세권 S-1블록 우미 린 더 시그니처",
+      "region": "경기",
+      "location": "경기도 구리시 구리갈매역세권 공공주택지구 S1BL",
+      "supplyType": "민간분양",
+      "units": 734,
+      "dates": {
+        "announce": "2026-12-30",
+        "special": "2027-01-11",
+        "first": "2027-01-12",
+        "second": "2027-01-13",
+        "remndr": "",
+        "winner": "2027-01-19",
+        "contract": "2027-02-01"
+      },
+      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000647&pblancNo=2026000647",
+      "category": "APT",
+      "detailType": "민영",
+      "areaName": "경기",
+      "contact": "0315281007",
+      "moveIn": "202911",
+      "homepage": "https://gg1.lynn.co.kr/"
+    },
+    {
+      "id": "2026820016",
+      "name": "안산신길2 A-1블록 신혼희망타운(공공분양)(본청약)",
+      "region": "경기",
+      "location": "경기도 안산시 단원구 신길동 일원 안산신길2 공공주택지구 내 A-1블록",
+      "supplyType": "공공분양",
+      "units": 357,
+      "dates": {
+        "announce": "2026-12-30",
+        "special": "",
+        "first": "2027-01-11",
+        "second": "2027-01-19",
+        "remndr": "",
+        "winner": "2027-01-29",
+        "contract": "2027-05-19"
+      },
+      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026820016&pblancNo=2026820016",
+      "category": "APT",
+      "houseType": "신혼희망타운",
+      "detailType": "국민",
+      "areaName": "경기",
+      "contact": "0312975229",
+      "moveIn": "203004",
+      "homepage": "https://apply.lh.or.kr/"
+    },
+    {
+      "id": "2026910333",
+      "name": "더샵 천안라크원",
+      "region": "기타",
+      "location": "충청남도 천안시 서북구 부대동 354번지 일원",
+      "supplyType": "무순위(줍줍)",
+      "units": 458,
+      "dates": {
+        "announce": "2026-12-30",
+        "special": "",
+        "first": "",
+        "second": "",
+        "remndr": "2027-01-04",
+        "winner": "2027-01-07",
+        "contract": "2027-01-09"
+      },
+      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910333&pblancNo=2026910333",
+      "category": "잔여세대",
+      "houseType": "무순위",
+      "areaName": "충남",
+      "contact": "16006833",
+      "moveIn": "203002",
+      "homepage": "https://www.더샵천안라크원.kr"
+    },
     {
       "id": "2026000636",
       "name": "진위역 서희스타힐스 더 파크뷰(조합원 취소분)",
@@ -5333,77 +5454,6 @@
       "contact": "15552672",
       "moveIn": "202612",
       "homepage": "https://www.prugio.com/ht/2023/tangjeong_c2"
-    },
-    {
-      "id": "2026910253",
-      "name": "오남역 서희스타힐스 여의재 1단지",
-      "region": "경기",
-      "location": "경기도 남양주시 오남읍 양지리 101번지 일원",
-      "supplyType": "무순위(줍줍)",
-      "units": 12,
-      "dates": {
-        "announce": "2026-10-01",
-        "special": "",
-        "first": "",
-        "second": "",
-        "remndr": "2026-10-06",
-        "winner": "2026-10-13",
-        "contract": "2026-10-15"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910253&pblancNo=2026910253",
-      "category": "잔여세대",
-      "houseType": "무순위",
-      "areaName": "경기",
-      "contact": "15550074",
-      "moveIn": "203008",
-      "homepage": "https://www.오남역서희스타힐스1단지.com"
-    },
-    {
-      "id": "2026910250",
-      "name": "신림스카이아파트(20차)",
-      "region": "서울",
-      "location": "서울특별시 관악구 신림로 185(신림동, 신림 스카이 아파트)",
-      "supplyType": "무순위(줍줍)",
-      "units": 4,
-      "dates": {
-        "announce": "2026-10-01",
-        "special": "",
-        "first": "",
-        "second": "",
-        "remndr": "2026-10-06",
-        "winner": "2026-10-12",
-        "contract": "2026-10-22"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910250&pblancNo=2026910250",
-      "category": "잔여세대",
-      "houseType": "무순위",
-      "areaName": "서울",
-      "contact": "028779273",
-      "moveIn": "202611"
-    },
-    {
-      "id": "2026910249",
-      "name": "세종 우미 린 센터파크(행정중심복합도시 5-2생활권 S1블록, 글미마을 9단지)",
-      "region": "기타",
-      "location": "세종특별자치시 다솜동 5204-1번지 일원(행정중심복합도시 5-2생활권 S1BL)",
-      "supplyType": "무순위(줍줍)",
-      "units": 5,
-      "dates": {
-        "announce": "2026-10-01",
-        "special": "",
-        "first": "",
-        "second": "",
-        "remndr": "2026-10-06",
-        "winner": "2026-10-12",
-        "contract": "2026-10-16"
-      },
-      "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910249&pblancNo=2026910249",
-      "category": "잔여세대",
-      "houseType": "무순위",
-      "areaName": "세종",
-      "contact": "0448663666",
-      "moveIn": "202903",
-      "homepage": "https://sj3.lynn.co.kr/"
     }
   ]
 }
